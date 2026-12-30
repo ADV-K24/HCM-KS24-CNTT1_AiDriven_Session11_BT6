@@ -1,0 +1,41 @@
+> test
+> node --test
+
+✔ đặt được một lịch hợp lệ (141.4533ms)
+✔ giờ kết thúc không sau giờ bắt đầu thì bị từ chối (2.1695ms)
+✔ đặt chồng giờ cùng phòng bị từ chối (6.8037ms)
+✔ hai lịch liền kề đều được nhận (11.7535ms)
+✔ chuỗi lặp trùng một tuần thì báo ngày trùng, chưa lưu gì (10.0942ms)
+✔ đặt lặp 3 tuần tạo đúng 3 buổi cách nhau 7 ngày (5.671ms)
+✔ hủy lịch chỉ đổi trạng thái, không xóa dòng (11.6816ms)
+✔ hủy lịch không tồn tại trả 404 (1.5102ms)
+✔ hủy lịch trong tương lai thì được (154.6122ms)
+✖ hủy lịch đã bắt đầu hoặc đã qua thì bị từ chối 409 và vẫn Đã đặt (13.4021ms)
+✖ hủy các buổi còn lại chỉ hủy những buổi chưa bắt đầu (13.4766ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 322.7524
+
+✖ failing tests:
+
+test at tests\cancel-started.test.js:29:1
+✖ hủy lịch đã bắt đầu hoặc đã qua thì bị từ chối 409 và vẫn Đã đặt (13.4021ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 409
+
+test at tests\cancel-started.test.js:40:1
+✖ hủy các buổi còn lại chỉ hủy những buổi chưa bắt đầu (13.4766ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   6,
+      7,
+      8
+    ]
