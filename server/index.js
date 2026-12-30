@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {extname, join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {generateWeeklyDates} from '../src/date.js';
+import {cancelBooking} from './cancel.js';
 import {db} from './db.js';
 
 const distDir = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
@@ -193,43 +194,8 @@ createServer(async (request, response) => {
       if (parsed?.scope === 'following') scope = 'following';
     }
 
-    const existing = db.prepare('SELECT id, status, series_id AS seriesId, date, start_time AS startTime FROM bookings WHERE id = ?').get(bookingId);
-    if (!existing) return send(response, 404, {error: 'Không tìm thấy lịch đặt'});
-
-    const now = new Date();
-    const isStarted = (item) => {
-      const [year, month, day] = item.date.split('-').map(Number);
-      const [hour, minute] = item.startTime.split(':').map(Number);
-      return new Date(year, month - 1, day, hour, minute, 0, 0).getTime() <= now.getTime();
-    };
-
-    let cancelledIds = [];
-    if (scope === 'following' && existing.seriesId) {
-      const candidates = db
-        .prepare("SELECT id, date, start_time AS startTime FROM bookings WHERE series_id = ? AND date >= ? AND status = 'booked' ORDER BY date ASC, id ASC")
-        .all(existing.seriesId, existing.date);
-      const unstarted = candidates.filter((row) => !isStarted(row));
-      if (candidates.length > 0 && unstarted.length === 0) {
-        return send(response, 409, {error: 'Không thể hủy lịch đã bắt đầu hoặc đã qua'});
-      }
-      cancelledIds = unstarted.map((row) => row.id);
-      if (cancelledIds.length > 0) {
-        const updateStmt = db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?");
-        for (const id of cancelledIds) {
-          updateStmt.run(id);
-        }
-      }
-    } else {
-      if (isStarted(existing)) {
-        return send(response, 409, {error: 'Không thể hủy lịch đã bắt đầu hoặc đã qua'});
-      }
-      if (existing.status === 'booked') {
-        db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
-        cancelledIds = [bookingId];
-      }
-    }
-
-    return send(response, 200, {ok: true, id: bookingId, status: 'cancelled', cancelledIds});
+    const result = cancelBooking(db, bookingId, scope);
+    return send(response, result.status, result.body);
   }
   if (url.pathname.startsWith('/api/')) {
     return send(response, 404, {error: 'Không tìm thấy'});
